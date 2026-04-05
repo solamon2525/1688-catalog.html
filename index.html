@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1688 Personal Catalog</title>
+  
+  <!-- โหลด React, ReactDOM และ Babel สำหรับคอมไพล์ JSX -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // --- ไอคอนแบบ SVG ---
+    const IconBox = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>;
+    const IconStore = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>;
+    const IconPlus = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>;
+    const IconSearch = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>;
+    const IconExternalLink = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>;
+    const IconWand = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4V2"></path><path d="M15 16v-2"></path><path d="M8 9h2"></path><path d="M20 9h2"></path><path d="M17.8 11.8L19 13"></path><path d="M15 9h0"></path><path d="M17.8 6.2L19 5"></path><path d="M3 21l9-9"></path><path d="M12.2 6.2L11 5"></path></svg>;
+    const IconLoader = () => <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>;
+    const IconClipboard = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>;
+
+    // --- ข้อมูลจำลอง (Mock Data) ---
+    const initialProducts = [
+      { id: 1, nameTh: 'กล่องเก็บของพับได้', nameZh: '折叠收纳箱', price: 25.5, url: '#', img: 'https://images.unsplash.com/photo-1595062584313-400ef4457e93?auto=format&fit=crop&q=80&w=300', category: 'ของใช้ในบ้าน', note: 'วัสดุหนา สั่งมาเทสแล้วเวิร์ค' },
+      { id: 2, nameTh: 'สื่อการสอนไม้เสริมพัฒนาการ', nameZh: '木制益智教具', price: 12.0, url: '#', img: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&q=80&w=300', category: 'อุปกรณ์ทำสื่อ', note: 'เหมาะกับเด็กอนุบาล ขอบมนดี' },
+      { id: 3, nameTh: 'โคมไฟตั้งโต๊ะมินิมอล', nameZh: '极简台灯', price: 45.0, url: '#', img: 'https://images.unsplash.com/photo-1507473885765-e6ed057f7821?auto=format&fit=crop&q=80&w=300', category: 'ของใช้ในบ้าน', note: 'แพ็คเกจกันกระแทกมาดีมาก' }
+    ];
+
+    const initialShops = [
+      { id: 1, name: 'Guangzhou Mega Factory', nameZh: '广州超级工厂', tier: 'โรงงาน', minOrder: 50, url: '#', note: 'ราคาถูกสุด ส่งช้าหน่อย 3-5 วัน เหมาะสั่งลอตใหญ่' },
+      { id: 2, name: 'Shenzhen Fast Store', nameZh: '深圳快店', tier: 'เกรด A', minOrder: 1, url: '#', note: 'ตอบแชทไวมาก ตรงปก ส่งของภายใน 24 ชม.' },
+      { id: 3, name: 'Yiwu Creative Toys', nameZh: '义乌创意玩具', tier: 'ร้านตัวอย่าง', minOrder: 5, url: '#', note: 'มีของแปลกๆ เยอะ กำลังรอของตัวอย่างลอตแรก' }
+    ];
+
+    const EXCHANGE_RATE = 5.0;
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('products');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [products, setProducts] = useState(initialProducts);
+      const [shops, setShops] = useState(initialShops);
+      const [isModalOpen, setIsModalOpen] = useState(false);
+      const [newItemType, setNewItemType] = useState('product');
+      const [formData, setFormData] = useState({});
+      const [isFetching, setIsFetching] = useState(false);
+
+      const filteredProducts = useMemo(() => {
+        return products.filter(p => 
+          p.nameTh.toLowerCase().includes(searchQuery.toLowerCase()) || 
+          p.nameZh.includes(searchQuery) ||
+          p.category.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }, [products, searchQuery]);
+
+      const filteredShops = useMemo(() => {
+        return shops.filter(s => 
+          s.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+          s.nameZh.includes(searchQuery) ||
+          s.tier.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }, [shops, searchQuery]);
+
+      const handleInputChange = (e) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+      };
+
+      const handleSave = (e) => {
+        e.preventDefault();
+        if (newItemType === 'product') {
+          const newProduct = {
+            id: Date.now(),
+            nameTh: formData.nameTh || 'สินค้าใหม่',
+            nameZh: formData.nameZh || '未命名',
+            price: parseFloat(formData.price) || 0,
+            url: formData.url || '#',
+            img: formData.img || 'https://images.unsplash.com/photo-1586810141042-4fbc2a8db474?auto=format&fit=crop&q=80&w=300',
+            category: formData.category || 'ทั่วไป',
+            note: formData.note || ''
+          };
+          setProducts([newProduct, ...products]);
+        } else {
+          const newShop = {
+            id: Date.now(),
+            name: formData.name || 'ร้านใหม่',
+            nameZh: formData.nameZh || '未命名',
+            tier: formData.tier || 'รอจัดอันดับ',
+            minOrder: parseInt(formData.minOrder) || 1,
+            url: formData.url || '#',
+            note: formData.note || ''
+          };
+          setShops([newShop, ...shops]);
+        }
+        setIsModalOpen(false);
+        setFormData({});
+      };
+
+      const openModal = (type) => {
+        setNewItemType(type);
+        setFormData({});
+        setIsFetching(false);
+        setIsModalOpen(true);
+      };
+
+      const handlePasteFromClipboard = async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!text) {
+            alert("ไม่พบข้อมูลใน Clipboard");
+            return;
+          }
+          
+          try {
+            const data = JSON.parse(text);
+            if (data.is1688Data) {
+              setFormData(prev => ({
+                ...prev,
+                url: data.url || prev.url,
+                nameZh: data.nameZh || '',
+                nameTh: "สินค้าใหม่จาก 1688",
+                price: parseFloat(data.price) || 0,
+                img: data.img || prev.img,
+                category: "รอจัดหมวดหมู่"
+              }));
+              alert("✅ ดึงข้อมูลสำเร็จ! กรุณาตรวจสอบและบันทึก");
+            } else {
+              alert("ข้อมูลใน Clipboard ไม่ใช่รูปแบบที่ได้จาก Bookmarklet ของ 1688");
+            }
+          } catch (e) {
+            alert("ข้อมูลใน Clipboard ไม่ใช่ JSON ที่ถูกต้อง โปรดไปกดคัดลอกใหม่จาก 1688 ครับ");
+          }
+        } catch (err) {
+          alert("ไม่สามารถเข้าถึง Clipboard ได้ โปรดอนุญาตสิทธิ์ให้เบราว์เซอร์");
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-12">
+          <header className="bg-orange-600 text-white shadow-md sticky top-0 z-10">
+            <div className="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-bold tracking-tight">1688 <span className="text-orange-200">Catalog</span></span>
+              </div>
+              
+              <div className="relative w-full sm:w-72">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <IconSearch />
+                </div>
+                <input 
+                  type="text" 
+                  placeholder="ค้นหาสินค้า, ร้านค้า, หมวดหมู่..." 
+                  className="w-full pl-10 pr-3 py-2 rounded-full bg-orange-700/50 border border-orange-500 text-white placeholder-orange-200 focus:outline-none focus:ring-2 focus:ring-white focus:bg-orange-700 transition-all"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-5xl mx-auto px-4 mt-6">
+            <div className="flex space-x-1 bg-slate-200/60 p-1 rounded-xl mb-6 w-full max-w-sm mx-auto sm:mx-0">
+              <button 
+                onClick={() => setActiveTab('products')}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-medium transition-colors ${activeTab === 'products' ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
+              >
+                <IconBox /> สินค้าโปรด
+              </button>
+              <button 
+                onClick={() => setActiveTab('shops')}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-medium transition-colors ${activeTab === 'shops' ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
+              >
+                <IconStore /> ร้านค้าประจำ
+              </button>
+            </div>
+
+            {activeTab === 'products' && (
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-xl font-bold text-slate-800">สินค้าที่บันทึกไว้ ({filteredProducts.length})</h2>
+                  <button 
+                    onClick={() => openModal('product')}
+                    className="flex items-center gap-1 bg-orange-100 text-orange-700 px-3 py-1.5 rounded-lg hover:bg-orange-200 transition-colors font-medium text-sm"
+                  >
+                    <IconPlus /> เพิ่มสินค้า
+                  </button>
+                </div>
+                
+                {filteredProducts.length === 0 ? (
+                  <div className="text-center py-12 bg-white rounded-2xl shadow-sm border border-slate-100">
+                    <p className="text-slate-500">ไม่พบรายการสินค้า</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredProducts.map(product => (
+                      <div key={product.id} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow border border-slate-100 flex flex-col">
+                        <div className="h-48 overflow-hidden relative group">
+                          <img src={product.img} alt={product.nameTh} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                          <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-md">
+                            {product.category}
+                          </div>
+                        </div>
+                        <div className="p-4 flex flex-col flex-grow">
+                          <h3 className="font-bold text-lg leading-tight mb-1">{product.nameTh}</h3>
+                          <p className="text-sm text-slate-500 mb-3 truncate" title={product.nameZh}>{product.nameZh}</p>
+                          
+                          <div className="mt-auto">
+                            <div className="flex items-end gap-2 mb-3">
+                              <span className="text-2xl font-bold text-orange-600">¥{product.price.toFixed(2)}</span>
+                              <span className="text-sm text-slate-500 mb-1 pb-0.5">≈ ฿{(product.price * EXCHANGE_RATE).toFixed(0)}</span>
+                            </div>
+                            
+                            {product.note && (
+                              <div className="bg-amber-50 border border-amber-100 rounded-lg p-2.5 mb-4 text-sm text-amber-800">
+                                📝 {product.note}
+                              </div>
+                            )}
+                            
+                            <a href={product.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl transition-colors text-sm font-medium">
+                              ไปที่ 1688 <IconExternalLink />
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'shops' && (
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-xl font-bold text-slate-800">ร้านค้าที่บันทึกไว้ ({filteredShops.length})</h2>
+                  <button 
+                    onClick={() => openModal('shop')}
+                    className="flex items-center gap-1 bg-orange-100 text-orange-700 px-3 py-1.5 rounded-lg hover:bg-orange-200 transition-colors font-medium text-sm"
+                  >
+                    <IconPlus /> เพิ่มร้านค้า
+                  </button>
+                </div>
+
+                {filteredShops.length === 0 ? (
+                  <div className="text-center py-12 bg-white rounded-2xl shadow-sm border border-slate-100">
+                    <p className="text-slate-500">ไม่พบรายการร้านค้า</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredShops.map(shop => (
+                      <div key={shop.id} className="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div className="w-12 h-12 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                          {shop.name.charAt(0)}
+                        </div>
+                        <div className="flex-grow">
+                          <div className="flex flex-wrap items-center gap-2 mb-1">
+                            <h3 className="font-bold text-lg">{shop.name}</h3>
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium 
+                              ${shop.tier === 'เกรด A' ? 'bg-green-100 text-green-700' : 
+                                shop.tier === 'โรงงาน' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}`}>
+                              {shop.tier}
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-500 mb-2">{shop.nameZh}</p>
+                          <p className="text-sm text-slate-700">📦 ขั้นต่ำการสั่ง: <span className="font-semibold">{shop.minOrder} ชิ้น</span></p>
+                          {shop.note && <p className="text-sm text-slate-600 mt-2 bg-slate-50 p-2 rounded border border-slate-100">💡 {shop.note}</p>}
+                        </div>
+                        <a href={shop.url} target="_blank" rel="noopener noreferrer" className="shrink-0 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl text-slate-600 hover:text-orange-600 transition-colors">
+                          <IconExternalLink />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+
+          {isModalOpen && (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+                <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                  <h3 className="font-bold text-lg">
+                    {newItemType === 'product' ? 'เพิ่มสินค้าใหม่' : 'เพิ่มร้านค้าใหม่'}
+                  </h3>
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+                </div>
+                
+                <form onSubmit={handleSave} className="p-5 space-y-4">
+                  {newItemType === 'product' ? (
+                    <>
+                      <div className="bg-orange-50/50 p-4 rounded-xl border border-orange-200 mb-4 shadow-sm">
+                        <label className="block text-sm font-medium text-slate-800 mb-2">ดึงข้อมูลอัตโนมัติ (ใช้คู่กับสคริปต์ 1688)</label>
+                        <button 
+                          type="button" 
+                          onClick={handlePasteFromClipboard}
+                          className="w-full bg-slate-800 hover:bg-slate-900 text-white px-3 py-3 rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2 shadow-md"
+                        >
+                          <IconClipboard /> วางข้อมูลสินค้า 1688 ที่คัดลอกมา
+                        </button>
+                        <p className="text-xs text-orange-700 mt-2 text-center">* เปิดหน้าสินค้า 1688 &gt; กด Bookmarklet &gt; กลับมากดปุ่มนี้</p>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">ชื่อสินค้า (ไทย)</label>
+                        <input required name="nameTh" value={formData.nameTh || ''} onChange={handleInputChange} type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none" placeholder="เช่น กล่องเก็บของ" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">ชื่อต้นฉบับ (จีน)</label>
+                        <input name="nameZh" value={formData.nameZh || ''} onChange={handleInputChange} type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none bg-slate-50 text-slate-500 text-sm" placeholder="ชื่อภาษาจีน..." />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">ราคา (หยวน)</label>
+                          <input required name="price" value={formData.price || ''} onChange={handleInputChange} type="number" step="0.01" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none" placeholder="0.00" />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">หมวดหมู่</label>
+                          <input name="category" value={formData.category || ''} onChange={handleInputChange} type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none" placeholder="เช่น ของใช้" />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">ลิงก์ 1688 (URL)</label>
+                        <input name="url" value={formData.url || ''} onChange={handleInputChange} type="url" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none text-sm text-slate-500" placeholder="https://detail.1688.com/..." />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">ลิงก์รูปภาพ (Image URL)</label>
+                        <input name="img" value={formData.img || ''} onChange={handleInputChange} type="url" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none text-sm text-slate-500" placeholder="https://... (ระบบจะเติมให้อัตโนมัติ)" />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">ชื่อร้านค้า</label>
+                        <input required name="name" onChange={handleInputChange} type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none" placeholder="ชื่อร้าน / บริษัท" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">ลิงก์ร้านค้า 1688 (URL)</label>
+                        <input name="url" value={formData.url || ''} onChange={handleInputChange} type="url" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none" placeholder="https://shop...1688.com" />
+                      </div>
+                    </>
+                  )}
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">บันทึกช่วยจำ (Note)</label>
+                    <textarea name="note" value={formData.note || ''} onChange={handleInputChange} rows="2" className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none" placeholder="พิมพ์โน้ตเตือนความจำ..."></textarea>
+                  </div>
+
+                  <div className="pt-4 flex gap-3">
+                    <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 px-4 py-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 font-medium transition-colors">ยกเลิก</button>
+                    <button type="submit" className="flex-1 px-4 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 font-medium transition-colors shadow-sm shadow-orange-200">บันทึกข้อมูล</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Render App
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
